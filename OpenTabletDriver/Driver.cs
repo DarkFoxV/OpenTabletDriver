@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using System.Threading;
 using OpenTabletDriver.Devices.HidSharpBackend;
 using OpenTabletDriver.Interop;
 using OpenTabletDriver.Plugin;
@@ -25,14 +26,14 @@ namespace OpenTabletDriver
 
         private readonly IReportParserProvider _reportParserProvider;
         private readonly IDeviceConfigurationProvider _deviceConfigurationProvider;
-        private readonly object _detectSync = new object();
+        private readonly Lock _detectSync = new();
         private ImmutableArray<InputDeviceTree> _inputDeviceTrees = ImmutableArray<InputDeviceTree>.Empty;
 
         public event EventHandler<IEnumerable<TabletReference>>? TabletsChanged;
 
         public ICompositeDeviceHub CompositeDeviceHub { get; }
         public ImmutableArray<InputDeviceTree> InputDevices => _inputDeviceTrees;
-        public IEnumerable<TabletReference> Tablets => InputDevices.Select(c => c.CreateReference());
+        public IEnumerable<TabletReference> Tablets => InputDevices.Select(c => c.TabletReference);
 
         private Dictionary<IDeviceEndpoint, Dictionary<byte, string?>> DeviceStringCache = [];
 
@@ -78,7 +79,7 @@ namespace OpenTabletDriver
                             }, tree);
 
                             // use here, we do this to avoid using an _inputDeviceTrees that may have been updated
-                            TabletsChanged?.Invoke(this, updatedTrees.Select(c => c.CreateReference()));
+                            TabletsChanged?.Invoke(this, updatedTrees.Select(c => c.TabletReference));
                         };
                     }
                 }
